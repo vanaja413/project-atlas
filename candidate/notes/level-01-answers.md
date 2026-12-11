@@ -1,0 +1,13 @@
+# Level 1 Engineering Answers
+
+## 1. Language & Routing Approach
+I chose **JavaScript (`js-module` mode)** in `candidate/controller/missionController.js` for native zero-overhead execution with the Node.js simulator runtime. Rather than hardcoding scenario coordinates, the controller queries `scanEnvironment()` and `getObjectPose('EM-01')` dynamically, then searches candidate 3D waypoints (both single-waypoint high arcs/lateral detours and two-waypoint U-detours sorted by Euclidean proximity) using `solveIK()` seeded with current joint angles and `checkCollision({ fromJoints, toJoints })` before executing any motion. This allows the exact same controller to clear low partitions (`obstacle_barrier`), route laterally around 0.88 m columns (`obstacle_pillar_shifted`), and bypass inner base racks (`obstacle_inner_block`).
+
+## 2. Physical Limits & Swept Collisions
+**Swept link and carried-box collision checking** mattered most during design. Because `checkCollision()` accounts for the forearm link as well as the carried `0.07 × 0.07 × 0.08 m` energy module, trajectories that appear clear at the TCP alone still hit the 0.42 m barrier (`carried:EM-01` contact) or the 0.88 m column (`forearm` contact) unless every joint-space segment is validated via `checkCollision()` with a 2 mm safety margin and vertical linear lift/descent approaches.
+
+## 3. Fault & Uncertainty Recovery
+To counter the **±10 mm bounded XY sensor uncertainty** in `soak_test_fault`, the controller samples `getObjectPose('EM-01')` five times per pick attempt and computes the mean position and circular yaw average, eliminating random offset bias and keeping final placement error at **2.1 mm** (well inside the 25 mm tolerance). To handle transient **`GRIPPER_SLIP_FAULT`**, the controller inspects both the `closeGripper()` status code and `inspectGripper()` telemetry; if a slip is detected, it executes `openGripper()`, retreats linearly to the pre-grasp hover height, re-samples the pose, and retries cleanly.
+
+## 4. Custom Scenario & Verification
+I created `candidate/experiments/custom_test.json` based on `obstacle_barrier` by adding an extra 0.60 m tall cylindrical column (`extra_pillar` at `[0.44, 0.14, 0.30]`), which passed with `0.00 mm` placement error and zero collisions. A dense maze-like obstacle layout requiring three or more sequential waypoints around overlapping narrow corridors could still exceed the current two-waypoint detour search. Instead of assuming API return field names from initial drafts, I inspected `docs/API_AND_ROBOT.md` and the raw simulation JSON logs directly to verify that `checkCollision()` returns `{ colliding, contacts, minClearance }` and that Station B's target Z coordinate (`0.08 m`) represents the module center height.
