@@ -1,0 +1,9 @@
+# Task 5 — Engineering Conclusion
+
+## 1. Documented Capabilities vs. Assumptions vs. Tested Simulation
+- **Documented Capabilities (Verified from Reference Manuals):** FANUC R-30iB Plus `J`/`L` motion, `UFRAME`/`UTOOL`, `PR[]`/`R[]`, KAREL Socket Messaging / RMI, UOP/EtherNet-IP (`01`–`03`), ARC Mate 100iD 6-DOF kinematics (`04`), and Migatronic Anybus cyclic command/status registers (`05`).
+- **Engineering Assumptions:** Linear track PLC exposes Modbus-TCP/EtherNet-IP registers (`Target_mm`, `Actual_mm`, `IN_POS`); workpiece fixture at Station A is mechanically registered to `UFRAME[1]`; baseline cycle enforces sequential track-then-arm motion.
+- **Implemented & Tested in CLI Prototype (`cli.js`):** Unified `WorkcellController`, swappable `FanucSocketRmiAdapter` and `FanucEtherNetIpAdapter`, `PlcTrackAdapter`, `MigatronicAnybusAdapter`, full end-to-end Station A weld cycle + Station B transfer trace (`out/weld_cycle_trace.jsonl`), and `arc_loss` fault-abort verification.
+
+## 2. Fault Response & Real-Hardware Deployment Requirements
+If arc loss, gas loss, or track fault occurs mid-cycle, the orchestrator immediately de-energizes `Weld_Start`, asserts FANUC `HOLD`, halts track motion, and logs the fault state without advancing. Moving from local simulation to real hardware requires: (1) certified Category 3 / PLd dual-channel hardware E-Stop safety relay wiring, (2) 24V galvanic opto-isolation on all Raspberry Pi digital signals, (3) physical 6-point TCP calibration on `UTOOL[1]` and 3-point fixture calibration on `UFRAME[1]`, and (4) high-frequency EMC shielding on Ethernet/encoder cables against TIG/MIG HF arc-start noise.
