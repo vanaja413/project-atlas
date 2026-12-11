@@ -161,7 +161,7 @@ export async function runMission(api) {
     if (!pathToPick) throw new Error('No collision-free path to EM-01.');
 
     for (const q of pathToPick) {
-      const mRes = await api.moveJoints(q, { speedScale: 0.85 });
+      const mRes = await api.moveJoints(q, { speedScale: 1.0 });
       if (!mRes?.ok) throw new Error(`Approach failed: ${mRes?.message}`);
     }
 
@@ -237,7 +237,7 @@ export async function runMission(api) {
 
   await api.moveToPose(
     { position: placeHoverPos, yaw: 0 },
-    { mode: 'linear', speedScale: 0.60 }
+    { mode: 'linear', speedScale: 0.9 }
   );
 }
 
